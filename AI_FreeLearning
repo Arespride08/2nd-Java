@@ -1,0 +1,177 @@
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileReader;
+import java.io.FileWriter;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Scanner;
+
+public class Main {
+    private static final String FILE_NAME = "JohnPaul.text";
+
+    public static void main(String[] args) {
+        Scanner scanner = new Scanner(System.in);
+        ArrayList<String> records = new ArrayList<>();
+
+        // Load existing records from file into the ArrayList on startup
+        loadRecordsFromFile(records);
+
+        int choice;
+        do {
+            printMenu();
+            if (!scanner.hasNextInt()) {
+                System.out.println("Please enter a valid number.");
+                scanner.nextLine();
+                choice = 0;
+                continue;
+            }
+            choice = scanner.nextInt();
+            scanner.nextLine(); // consume newline
+
+            switch (choice) {
+                case 1:
+                    addNewRecord(scanner, records);
+                    break;
+                case 2:
+                    viewRecordsAndSummary(records);
+                    break;
+                case 3:
+                    searchRecords(scanner, records);
+                    break;
+                case 4:
+                    System.out.println("Exiting program...");
+                    break;
+                default:
+                    System.out.println("Invalid input. Choose 1 to 4.");
+            }
+            System.out.println();
+        } while (choice != 4);
+
+        scanner.close();
+    }
+
+    private static void printMenu() {
+        System.out.println("=== STUDENT RECORD SYSTEM ===");
+        System.out.println("1) Add New Record");
+        System.out.println("2) View Records & Summary");
+        System.out.println("3) Search Records");
+        System.out.println("4) Exit");
+        System.out.print("Enter choice: ");
+    }
+
+    // Read file lines into ArrayList (creates file if it doesn't exist yet)
+    private static void loadRecordsFromFile(ArrayList<String> records) {
+        File file = new File(FILE_NAME);
+        if (!file.exists()) {
+            return;
+        }
+
+        try (BufferedReader reader = new BufferedReader(new FileReader(file))) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                if (!line.trim().isEmpty()) {
+                    records.add(line.trim());
+                }
+            }
+        } catch (IOException e) {
+            System.out.println("Error loading records: " + e.getMessage());
+        }
+    }
+
+    // Add record via user input -> update ArrayList -> append to file
+    private static void addNewRecord(Scanner scanner, ArrayList<String> records) {
+        System.out.print("Input ID: ");
+        String id = scanner.nextLine().trim();
+
+        System.out.print("Input Lastname: ");
+        String lastname = scanner.nextLine().trim();
+
+        System.out.print("Input Firstname: ");
+        String firstname = scanner.nextLine().trim();
+
+        System.out.print("Input Course: ");
+        String course = scanner.nextLine().trim();
+
+        String formattedRecord = id + "," + lastname + "," + firstname + "," + course;
+        records.add(formattedRecord);
+
+        try (FileWriter writer = new FileWriter(FILE_NAME, true)) {
+            writer.write(formattedRecord + System.lineSeparator());
+            System.out.println("Record saved to ArrayList and " + FILE_NAME + ".");
+        } catch (IOException e) {
+            System.out.println("Error writing to file: " + e.getMessage());
+        }
+    }
+
+    // Display all records and a summary using ArrayList methods
+    private static void viewRecordsAndSummary(ArrayList<String> records) {
+        System.out.println("\n--- ALL RECORDS ---");
+        if (records.isEmpty()) {
+            System.out.println("No records found (ArrayList is empty).");
+            return;
+        }
+
+        for (int i = 0; i < records.size(); i++) {
+            String[] parts = records.get(i).split(",");
+            if (parts.length >= 4) {
+                System.out.println((i + 1) + ". ID: " + parts[0].trim()
+                        + " | Name: " + parts[2].trim() + " " + parts[1].trim()
+                        + " | Course: " + parts[3].trim());
+            } else {
+                System.out.println((i + 1) + ". " + records.get(i));
+            }
+        }
+
+        // Summary section
+        ArrayList<String> uniqueCourses = new ArrayList<>();
+        for (String rec : records) {
+            String[] parts = rec.split(",");
+            if (parts.length >= 4) {
+                String course = parts[3].trim();
+                if (!uniqueCourses.contains(course)) {
+                    uniqueCourses.add(course);
+                }
+            }
+        }
+
+        System.out.println("\n--- SUMMARY ---");
+        System.out.println("Total Records: " + records.size());
+        System.out.println("First Entry: " + records.get(0));
+        System.out.println("Last Entry: " + records.get(records.size() - 1));
+        System.out.println("Unique Courses (" + uniqueCourses.size() + "): " + uniqueCourses);
+    }
+
+    // Search inside the ArrayList by ID, name, or course
+    private static void searchRecords(Scanner scanner, ArrayList<String> records) {
+        if (records.isEmpty()) {
+            System.out.println("No records available to search.");
+            return;
+        }
+
+        System.out.print("Enter ID, name, or course to search: ");
+        String query = scanner.nextLine().trim().toLowerCase();
+        boolean found = false;
+
+        for (int i = 0; i < records.size(); i++) {
+            String entry = records.get(i);
+            String[] parts = entry.split(",");
+
+            if (entry.toLowerCase().contains(query)) {
+                System.out.println("\nMatch found at index " + i + ":");
+                if (parts.length >= 4) {
+                    System.out.println("  ID: " + parts[0].trim());
+                    System.out.println("  Lastname: " + parts[1].trim());
+                    System.out.println("  Firstname: " + parts[2].trim());
+                    System.out.println("  Course: " + parts[3].trim());
+                } else {
+                    System.out.println("  " + entry);
+                }
+                found = true;
+            }
+        }
+
+        if (!found) {
+            System.out.println("No matching record found for \"" + query + "\".");
+        }
+    }
+}
